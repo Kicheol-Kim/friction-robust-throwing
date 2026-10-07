@@ -3,6 +3,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 import threading
+import math
 from queue import Empty
 
 # shared_state 추가 임포트
@@ -25,6 +26,7 @@ class ThrowSimulatorGUI:
             "motor_start_pos": tk.StringVar(value=str(initial_meta.get("motor_start_pos", 0.0))),
             "motor_rotation_amount": tk.StringVar(value=str(initial_meta.get("motor_rotation_amount", 3.14))),
             "motor_target_vel": tk.StringVar(value=str(initial_meta.get("motor_target_vel", 10.0))),
+            "motor_start_delay": tk.StringVar(value=str(initial_meta.get("motor_start_delay", 0.0))),
             "motor_kp": tk.StringVar(value=str(initial_meta.get("motor_kp", 30.0))), 
             "motor_kd": tk.StringVar(value=str(initial_meta.get("motor_kd", 2.0))),  
         }
@@ -89,6 +91,7 @@ class ThrowSimulatorGUI:
             ("초기 위치 (Start Angle) [Rad]:", "motor_start_pos", 15),
             ("목표 회전량 (Rotation Amount) [Rad]:", "motor_rotation_amount", 15),
             ("목표 각속도 [Rad/s]:", "motor_target_vel", 15),
+            ("투척 시작 후 모터 작동 지연 [s]:", "motor_start_delay", 15),
             ("위치 게인 (Kp):", "motor_kp", 15),
             ("속도 게인 (Kd):", "motor_kd", 15),
         ]
@@ -132,6 +135,9 @@ class ThrowSimulatorGUI:
         self.current_meta["motor_start_pos"] = self._read_float("motor_start_pos", "모터 초기 위치")
         self.current_meta["motor_rotation_amount"] = self._read_float("motor_rotation_amount", "투척 회전 량")
         self.current_meta["motor_target_vel"] = self._read_float("motor_target_vel", "모터 목표 각속도")
+        self.current_meta["motor_start_delay"] = self._read_float("motor_start_delay", "모터 작동 지연")
+        if not math.isfinite(self.current_meta["motor_start_delay"]) or self.current_meta["motor_start_delay"] < 0.0:
+            raise ValueError("모터 작동 지연은 유한한 0초 이상 값이어야 합니다.")
         self.current_meta["motor_kp"] = self._read_float("motor_kp", "위치 게인 (Kp)")
         self.current_meta["motor_kd"] = self._read_float("motor_kd", "속도 게인 (Kd)")
         

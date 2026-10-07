@@ -3,6 +3,7 @@
 import time
 import threading
 import os
+import math
 from core.state_manager import event_queue, shared_state
 from config.config_manager import save_metadata
 from end_effector.ak60_motor import MotorController
@@ -108,10 +109,13 @@ class ThrowManager:
             save_metadata(meta)
             rot_amount = abs(float(meta.get("motor_rotation_amount", 3.14)))
             target_vel = float(meta.get("motor_target_vel", 10.0))
+            motor_start_delay = float(meta.get("motor_start_delay", 0.0))
             if target_vel == 0.0:
                 raise ValueError("모터 목표 각속도는 0이 아닌 값이어야 합니다.")
             if rot_amount == 0.0:
                 raise ValueError("투척 회전량은 0보다 커야 합니다.")
+            if not math.isfinite(motor_start_delay) or motor_start_delay < 0.0:
+                raise ValueError("모터 작동 지연은 유한한 0초 이상 값이어야 합니다.")
             if not shared_state.motor_connected:
                 raise RuntimeError("모터 CAN 포트가 연결되지 않았습니다. 먼저 모터를 연결해 주세요.")
             if not shared_state.arm_connected:
@@ -131,8 +135,6 @@ class ThrowManager:
             # =========================================================================
             # [핵심] 순수 속도 제어 모드 돌입 (위치 오차가 속도에 개입하지 못하도록 Kp=0 강제)
             # =========================================================================
-            self.motor_ctrl.set_gains_and_targets(p=0.0, v=actual_vel, kp=0.0, kd=kd_hold, t=0.0)
-            self.motor_ctrl.enable()
             shared_state.motor_running = True
             
             end_pose = [float(x.strip()) for x in meta["end_pose"].split(",")]
@@ -146,6 +148,24 @@ class ThrowManager:
 
             arm_thread = threading.Thread(target=move_arm, daemon=True)
             arm_thread.start()
+
+            delay_start = time.monotonic()
+            while shared_state.motor_running:
+                if arm_error:
+                    raise RuntimeError(f"로봇팔 투척 동작 실패: {arm_error[0]}")
+                remaining_delay = motor_start_delay - (time.monotonic() - delay_start)
+                if remaining_delay <= 0.0:
+                    break
+                time.sleep(min(0.01, remaining_delay))
+
+            if not shared_state.motor_running:
+                arm_thread.join()
+                return
+            if arm_error:
+                raise RuntimeError(f"로봇팔 투척 동작 실패: {arm_error[0]}")
+
+            self.motor_ctrl.set_gains_and_targets(p=0.0, v=actual_vel, kp=0.0, kd=kd_hold, t=0.0)
+            self.motor_ctrl.enable()
             
             # --- 로봇 이동과 동시에 누적 모터 회전량 감시 ---
             accumulated_rotation = 0.0

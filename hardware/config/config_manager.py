@@ -17,6 +17,7 @@ DEFAULT_METADATA = {
     "motor_start_pos": 0.0,
     "motor_rotation_amount": 3.14,
     "motor_target_vel": 10.0,
+    "motor_start_delay": 0.0,
     "motor_kp": 30.0,  # 추가됨: 위치 게인
     "motor_kd": 2.0,   # 추가됨: 속도 게인
     "enable_logging": False

@@ -1,0 +1,7 @@
+{
+  "A2C_Ideal": 66.8,
+  "PPO_Ideal": 87.6,
+  "TD3_Ideal": 124.5,
+  "SAC_Ideal": 191.7,
+  "PPO_Ideal_NoRangeConstraint": 50.5
+}

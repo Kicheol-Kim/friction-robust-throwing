@@ -1,0 +1,9 @@
+{
+  "stage": "exp1",
+  "run_tag": "study_20261203_1525",
+  "ppo_steps": 162000,
+  "off_steps": 80000,
+  "sensitivity_algo": "PPO",
+  "sensitivity_steps": 126000,
+  "n_envs": 10
+}
